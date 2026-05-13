@@ -1,0 +1,1161 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="e-208 Nav">
+<title>e-208 Nav — Planificateur VE</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0d12;
+    --surface: #111520;
+    --surface2: #161b27;
+    --border: rgba(255,255,255,0.07);
+    --accent: #00d4aa;
+    --accent2: #ff6b35;
+    --warn: #ffd166;
+    --danger: #ff4444;
+    --text: #e8eaf2;
+    --muted: #5a6278;
+    --card-shadow: 0 4px 32px rgba(0,0,0,0.5);
+    --radius: 16px;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+
+  body {
+    font-family: 'Syne', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100dvh;
+    overflow-x: hidden;
+  }
+
+  /* ── HEADER ── */
+  header {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(10,13,18,0.92);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 20px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .logo { font-size: 18px; font-weight: 800; letter-spacing: -0.5px; }
+  .logo span { color: var(--accent); }
+  .battery-chip {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 100px; padding: 6px 14px;
+    font-family: 'DM Mono', monospace; font-size: 13px;
+  }
+  .batt-dot { width:8px; height:8px; border-radius:50%; background: var(--accent); }
+  .batt-dot.warn { background: var(--warn); }
+  .batt-dot.danger { background: var(--danger); }
+
+  /* ── MAIN ── */
+  main { padding: 20px; max-width: 480px; margin: 0 auto; padding-bottom: 100px; }
+
+  /* ── BATTERY CARD ── */
+  .battery-card {
+    background: linear-gradient(135deg, #111a2e 0%, #0d1520 100%);
+    border: 1px solid rgba(0,212,170,0.2);
+    border-radius: var(--radius);
+    padding: 24px;
+    margin-bottom: 16px;
+    position: relative; overflow: hidden;
+  }
+  .battery-card::before {
+    content:''; position:absolute; top:-40px; right:-40px;
+    width:160px; height:160px;
+    background: radial-gradient(circle, rgba(0,212,170,0.12) 0%, transparent 70%);
+    pointer-events:none;
+  }
+  .card-label {
+    font-size: 11px; letter-spacing: 2px; color: var(--muted);
+    text-transform: uppercase; margin-bottom: 16px; font-family: 'DM Mono', monospace;
+  }
+  .vehicle-name { font-size: 22px; font-weight: 800; margin-bottom: 4px; }
+  .vehicle-sub { font-size: 13px; color: var(--muted); font-family: 'DM Mono', monospace; margin-bottom: 20px; }
+
+  .battery-visual {
+    position: relative;
+    background: rgba(255,255,255,0.05);
+    border-radius: 10px;
+    height: 36px;
+    overflow: hidden;
+    margin-bottom: 12px;
+  }
+  .battery-fill {
+    height: 100%; border-radius: 10px;
+    background: linear-gradient(90deg, #00d4aa, #00f5c8);
+    transition: width 0.8s cubic-bezier(0.4,0,0.2,1);
+    position: relative;
+  }
+  .battery-fill::after {
+    content:'';
+    position: absolute; right:0; top:0; bottom:0; width:3px;
+    background: rgba(255,255,255,0.4);
+    border-radius: 0 10px 10px 0;
+  }
+  .battery-fill.warn { background: linear-gradient(90deg, #ffd166, #ffb830); }
+  .battery-fill.danger { background: linear-gradient(90deg, #ff4444, #ff6666); }
+
+  .battery-stats {
+    display: grid; grid-template-columns: 1fr 1fr 1fr;
+    gap: 12px;
+  }
+  .stat { text-align: center; }
+  .stat-val {
+    font-size: 22px; font-weight: 700;
+    font-family: 'DM Mono', monospace; line-height: 1;
+  }
+  .stat-val.accent { color: var(--accent); }
+  .stat-unit { font-size: 11px; color: var(--muted); margin-top: 3px; }
+
+  /* ── SLIDER ── */
+  .slider-group { margin-bottom: 8px; }
+  .slider-label-row {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 10px;
+  }
+  .slider-label { font-size: 13px; color: var(--muted); font-family: 'DM Mono', monospace; }
+  .slider-val { font-size: 15px; font-weight: 600; color: var(--text); }
+
+  input[type=range] {
+    width: 100%; -webkit-appearance: none; appearance: none;
+    height: 4px; border-radius: 4px;
+    background: linear-gradient(90deg, var(--accent) var(--pct, 88%), rgba(255,255,255,0.1) var(--pct, 88%));
+    outline: none; cursor: pointer;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 22px; height: 22px; border-radius: 50%;
+    background: var(--accent); border: 3px solid var(--bg);
+    box-shadow: 0 0 0 2px var(--accent);
+    cursor: pointer;
+  }
+
+  /* ── SECTION TITLES ── */
+  .section-title {
+    font-size: 11px; letter-spacing: 2px; color: var(--muted);
+    text-transform: uppercase; margin-bottom: 12px; font-family: 'DM Mono', monospace;
+  }
+
+  /* ── SEARCH CARD ── */
+  .search-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .input-row { display: flex; gap: 10px; align-items: flex-end; }
+  .input-group { flex: 1; }
+  .input-group label {
+    display: block; font-size: 11px; color: var(--muted);
+    font-family: 'DM Mono', monospace; letter-spacing: 1px;
+    text-transform: uppercase; margin-bottom: 8px;
+  }
+  .input-group input {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .input-group input:focus { border-color: var(--accent); }
+  .input-group input::placeholder { color: var(--muted); }
+
+  /* ── CONDITION TOGGLES ── */
+  .condition-grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 10px; margin-bottom: 16px;
+  }
+  .condition-card {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex; flex-direction: column; gap: 6px;
+    user-select: none;
+  }
+  .condition-card.active {
+    border-color: var(--accent);
+    background: rgba(0,212,170,0.06);
+  }
+  .cond-icon { font-size: 22px; }
+  .cond-name { font-size: 13px; font-weight: 600; }
+  .cond-impact { font-size: 11px; color: var(--muted); font-family: 'DM Mono', monospace; }
+  .cond-impact.neg { color: var(--danger); }
+  .cond-impact.pos { color: var(--accent); }
+
+  /* ── PLAN BUTTON ── */
+  .plan-btn {
+    width: 100%;
+    background: var(--accent);
+    color: #000;
+    border: none;
+    border-radius: 12px;
+    padding: 16px;
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-bottom: 20px;
+  }
+  .plan-btn:hover { background: #00f0c0; transform: translateY(-1px); }
+  .plan-btn:active { transform: translateY(0); opacity: 0.9; }
+  .plan-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+  /* ── RESULT CARD ── */
+  .result-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin-bottom: 16px;
+    display: none;
+  }
+  .result-card.show { display: block; animation: slideUp 0.4s ease; }
+  @keyframes slideUp {
+    from { opacity:0; transform: translateY(20px); }
+    to { opacity:1; transform: translateY(0); }
+  }
+
+  .result-header {
+    padding: 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .result-title { font-size: 16px; font-weight: 700; }
+  .feasibility-badge {
+    font-size: 11px; font-weight: 600; padding: 4px 10px;
+    border-radius: 100px; letter-spacing: 0.5px;
+    font-family: 'DM Mono', monospace;
+  }
+  .feasibility-badge.ok { background: rgba(0,212,170,0.15); color: var(--accent); }
+  .feasibility-badge.warn { background: rgba(255,209,102,0.15); color: var(--warn); }
+  .feasibility-badge.danger { background: rgba(255,68,68,0.15); color: var(--danger); }
+
+  .result-metrics {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 1px; background: var(--border);
+  }
+  .metric {
+    background: var(--surface);
+    padding: 16px 20px;
+  }
+  .metric-label { font-size: 11px; color: var(--muted); font-family: 'DM Mono', monospace; margin-bottom: 4px; }
+  .metric-val { font-size: 20px; font-weight: 700; font-family: 'DM Mono', monospace; }
+  .metric-val.green { color: var(--accent); }
+  .metric-val.yellow { color: var(--warn); }
+  .metric-val.red { color: var(--danger); }
+
+  /* ── CHARGE STOPS ── */
+  .charge-stops { padding: 20px; }
+  .stop-item {
+    display: flex; gap: 14px; align-items: flex-start;
+    margin-bottom: 16px; position: relative;
+  }
+  .stop-item:not(:last-child)::after {
+    content:''; position:absolute; left:14px; top:32px;
+    width:2px; height:calc(100% + 4px);
+    background: var(--border);
+  }
+  .stop-icon {
+    width: 30px; height: 30px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; flex-shrink: 0; z-index: 1;
+  }
+  .stop-icon.start { background: rgba(0,212,170,0.15); border: 1.5px solid var(--accent); }
+  .stop-icon.charge { background: rgba(255,209,102,0.15); border: 1.5px solid var(--warn); }
+  .stop-icon.end { background: rgba(255,107,53,0.15); border: 1.5px solid var(--accent2); }
+
+  .stop-details { flex: 1; padding-top: 4px; }
+  .stop-name { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+  .stop-info { font-size: 12px; color: var(--muted); font-family: 'DM Mono', monospace; }
+  .stop-batt {
+    font-size: 13px; font-weight: 600;
+    font-family: 'DM Mono', monospace;
+    padding-top: 5px;
+  }
+
+  /* ── MAPS BUTTON ── */
+  .maps-btn {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    width: 100%;
+    background: var(--surface2);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    font-family: 'Syne', sans-serif;
+    font-size: 14px; font-weight: 600;
+    color: var(--text);
+    cursor: pointer;
+    text-decoration: none;
+    transition: all 0.2s;
+  }
+  .maps-btn:active { opacity: 0.85; }
+  .maps-btn-apple  { border-color: rgba(255,255,255,0.15); }
+  .maps-btn-apple:hover  { border-color: #fff; color: #fff; }
+  .maps-btn-google { border-color: rgba(66,133,244,0.3); }
+  .maps-btn-google:hover { border-color: #4285f4; color: #4285f4; }
+  .maps-btn-waze   { border-color: rgba(0,212,170,0.25); }
+  .maps-btn-waze:hover   { border-color: var(--accent); color: var(--accent); }
+
+  /* ── LOADING ── */
+  .loading {
+    display: none; text-align: center;
+    padding: 32px; color: var(--muted);
+    font-family: 'DM Mono', monospace; font-size: 13px;
+  }
+  .loading.show { display: block; }
+  .spinner {
+    width: 32px; height: 32px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin: 0 auto 16px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── ALERT ── */
+  .alert {
+    background: rgba(255,68,68,0.08);
+    border: 1px solid rgba(255,68,68,0.3);
+    border-radius: 10px;
+    padding: 12px 16px;
+    font-size: 13px; color: var(--danger);
+    font-family: 'DM Mono', monospace;
+    margin-bottom: 16px; display: none;
+  }
+  .alert.show { display: block; animation: slideUp 0.3s ease; }
+
+  /* ── INFO BOX ── */
+  .info-box {
+    background: rgba(0,212,170,0.06);
+    border: 1px solid rgba(0,212,170,0.2);
+    border-radius: 10px;
+    padding: 14px 16px;
+    font-size: 12px;
+    color: rgba(232,234,242,0.7);
+    font-family: 'DM Mono', monospace;
+    line-height: 1.7;
+    margin-bottom: 16px;
+  }
+  .info-box strong { color: var(--accent); }
+
+  /* ── BOTTOM NAV ── */
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: rgba(10,13,18,0.95);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-top: 1px solid var(--border);
+    display: flex; padding: 10px 0 calc(10px + env(safe-area-inset-bottom));
+  }
+  .nav-item {
+    flex: 1; display: flex; flex-direction: column;
+    align-items: center; gap: 4px;
+    font-size: 10px; color: var(--muted);
+    cursor: pointer; padding: 6px;
+    font-family: 'DM Mono', monospace; letter-spacing: 0.5px;
+    transition: color 0.2s;
+  }
+  .nav-item.active { color: var(--accent); }
+  .nav-icon { font-size: 20px; }
+
+  /* ── TABS ── */
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* ── RANGE INDICATOR ── */
+  .range-indicator {
+    display: flex; justify-content: space-between;
+    font-size: 11px; font-family: 'DM Mono', monospace;
+    color: var(--muted); margin-top: 6px;
+  }
+
+  /* ── CONSUMPTION BREAKDOWN ── */
+  .conso-grid {
+    display: grid; grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px; margin-bottom: 16px;
+  }
+  .conso-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .conso-item.active {
+    border-color: var(--accent);
+    background: rgba(0,212,170,0.06);
+  }
+  .conso-type { font-size: 18px; margin-bottom: 4px; }
+  .conso-name { font-size: 11px; font-weight: 600; margin-bottom: 2px; }
+  .conso-rate { font-size: 11px; color: var(--muted); font-family: 'DM Mono', monospace; }
+
+  /* ── AUTOCOMPLETE ── */
+  .autocomplete-wrap { position: relative; }
+  .autocomplete-dropdown {
+    position: absolute; top: calc(100% + 4px); left: 0; right: 0;
+    background: #1a2035;
+    border: 1px solid rgba(0,212,170,0.25);
+    border-radius: 12px;
+    overflow: hidden;
+    z-index: 200;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.6);
+    display: none;
+  }
+  .autocomplete-dropdown.open { display: block; animation: slideUp 0.15s ease; }
+  .ac-item {
+    padding: 12px 14px;
+    font-size: 13px;
+    font-family: 'DM Mono', monospace;
+    cursor: pointer;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    display: flex; align-items: center; gap: 10px;
+    transition: background 0.15s;
+  }
+  .ac-item:last-child { border-bottom: none; }
+  .ac-item:active { background: rgba(0,212,170,0.1); }
+  .ac-icon { font-size: 16px; flex-shrink: 0; }
+  .ac-main { font-weight: 500; color: var(--text); }
+  .ac-sub { font-size: 11px; color: var(--muted); margin-top: 1px; }
+  .ac-loading { padding: 12px 14px; font-size: 12px; color: var(--muted); font-family: 'DM Mono', monospace; text-align: center; }
+
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">e<span>-208</span> Nav</div>
+  <div class="battery-chip" id="headerBatt">
+    <div class="batt-dot" id="battDot"></div>
+    <span id="headerBattText">88% · ~319 km</span>
+  </div>
+</header>
+
+<main>
+
+  <!-- TAB: PLANNER -->
+  <div class="tab-content active" id="tab-plan">
+
+    <!-- BATTERY CARD -->
+    <div class="battery-card">
+      <div class="card-label">Votre véhicule</div>
+      <div class="vehicle-name">Peugeot e-208</div>
+      <div class="vehicle-sub">2021 · 50 kWh · 136 ch · Santé 88%</div>
+
+      <div class="battery-visual">
+        <div class="battery-fill" id="battFill" style="width:88%"></div>
+      </div>
+
+      <div class="slider-group">
+        <div class="slider-label-row">
+          <span class="slider-label">Charge actuelle</span>
+          <span class="slider-val" id="socVal">88%</span>
+        </div>
+        <input type="range" id="socSlider" min="5" max="100" value="88"
+               style="--pct:88%" oninput="updateSOC(this.value)">
+        <div class="range-indicator">
+          <span>5%</span><span>100%</span>
+        </div>
+      </div>
+
+      <div class="battery-stats" style="margin-top:16px">
+        <div class="stat">
+          <div class="stat-val accent" id="kwh-available">40.7</div>
+          <div class="stat-unit">kWh dispo</div>
+        </div>
+        <div class="stat">
+          <div class="stat-val" id="range-est">~319</div>
+          <div class="stat-unit">km estimés</div>
+        </div>
+        <div class="stat">
+          <div class="stat-val">88%</div>
+          <div class="stat-unit">santé batt.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TYPE DE ROUTE -->
+    <div class="section-title">Type de trajet</div>
+    <div class="conso-grid">
+      <div class="conso-item active" id="ctype-city" onclick="selectCtype('city')">
+        <div class="conso-type">🏙️</div>
+        <div class="conso-name">Ville</div>
+        <div class="conso-rate">13 kWh/100</div>
+      </div>
+      <div class="conso-item" id="ctype-mixed" onclick="selectCtype('mixed')">
+        <div class="conso-type">🛣️</div>
+        <div class="conso-name">Mixte</div>
+        <div class="conso-rate">15.4 kWh/100</div>
+      </div>
+      <div class="conso-item" id="ctype-highway" onclick="selectCtype('highway')">
+        <div class="conso-type">🚗</div>
+        <div class="conso-name">Autoroute</div>
+        <div class="conso-rate">22 kWh/100</div>
+      </div>
+    </div>
+
+    <!-- CONDITIONS -->
+    <div class="section-title">Conditions</div>
+    <div class="condition-grid">
+      <div class="condition-card" id="cond-hiver" onclick="toggleCond('hiver')">
+        <div class="cond-icon">❄️</div>
+        <div class="cond-name">Hiver / Froid</div>
+        <div class="cond-impact neg">−20% autonomie</div>
+      </div>
+      <div class="condition-card" id="cond-clim" onclick="toggleCond('clim')">
+        <div class="cond-icon">🌡️</div>
+        <div class="cond-name">Climatisation</div>
+        <div class="cond-impact neg">−10% autonomie</div>
+      </div>
+      <div class="condition-card" id="cond-charge" onclick="toggleCond('charge')">
+        <div class="cond-icon">🧳</div>
+        <div class="cond-name">Chargé</div>
+        <div class="cond-impact neg">−8% autonomie</div>
+      </div>
+      <div class="condition-card" id="cond-eco" onclick="toggleCond('eco')">
+        <div class="cond-icon">🍃</div>
+        <div class="cond-name">Mode ECO</div>
+        <div class="cond-impact pos">+12% autonomie</div>
+      </div>
+    </div>
+
+    <!-- DESTINATION -->
+    <div class="section-title">Destination</div>
+    <div class="search-card">
+      <div style="margin-bottom:14px">
+        <div class="input-group autocomplete-wrap" id="wrap-origin">
+          <label>🚀 Départ (ville)</label>
+          <input type="text" id="originInput" placeholder="Paris, Lyon, Marseille..." autocomplete="off"
+                 oninput="onAutocomplete(this,'origin')" onblur="hideDropdown('origin')" onfocus="onAutocomplete(this,'origin')">
+          <div class="autocomplete-dropdown" id="drop-origin"></div>
+        </div>
+      </div>
+      <div class="input-group autocomplete-wrap" id="wrap-dest">
+        <label>📍 Destination</label>
+        <input type="text" id="destInput" placeholder="ex: Lyon, Bordeaux..." autocomplete="off"
+               oninput="onAutocomplete(this,'dest')" onblur="hideDropdown('dest')" onfocus="onAutocomplete(this,'dest')">
+        <div class="autocomplete-dropdown" id="drop-dest"></div>
+      </div>
+    </div>
+
+    <div class="alert" id="alertBox"></div>
+
+    <button class="plan-btn" id="planBtn" onclick="planRoute()">
+      ⚡ Planifier mon trajet
+    </button>
+
+    <!-- LOADING -->
+    <div class="loading" id="loadingBox">
+      <div class="spinner"></div>
+      Calcul de l'itinéraire...
+    </div>
+
+    <!-- RESULT -->
+    <div class="result-card" id="resultCard">
+      <div class="result-header">
+        <div>
+          <div class="card-label" style="margin-bottom:4px">Résultat</div>
+          <div class="result-title" id="resultTitle">Paris → Lyon</div>
+        </div>
+        <div class="feasibility-badge ok" id="feasBadge">FAISABLE</div>
+      </div>
+
+      <div class="result-metrics">
+        <div class="metric">
+          <div class="metric-label">Distance</div>
+          <div class="metric-val" id="r-dist">—</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Durée totale</div>
+          <div class="metric-val" id="r-time">—</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Batterie arrivée</div>
+          <div class="metric-val green" id="r-batt-end">—</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Arrêts recharge</div>
+          <div class="metric-val" id="r-stops">—</div>
+        </div>
+      </div>
+
+      <div class="charge-stops" id="stopsContainer"></div>
+    </div>
+
+  </div>
+
+  <!-- TAB: INFO -->
+  <div class="tab-content" id="tab-info">
+    <div class="section-title" style="margin-top:4px">Votre Peugeot e-208 2021</div>
+
+    <div class="info-box">
+      <strong>🔋 Batterie</strong><br>
+      Brute: 50 kWh · Utile: 46.3 kWh<br>
+      Santé: 88% → <strong>40.7 kWh réels</strong><br><br>
+
+      <strong>⚡ Recharge</strong><br>
+      AC max: 11 kW (~4h30 0→100%)<br>
+      DC rapide: 100 kW (~25 min 20→80%)<br><br>
+
+      <strong>📊 Consommation réelle</strong><br>
+      Ville: ~13 kWh/100 km<br>
+      Route: ~17 kWh/100 km<br>
+      Autoroute 130: ~22 kWh/100 km<br><br>
+
+      <strong>🎯 Autonomie réelle (88% santé)</strong><br>
+      Ville: ~313 km · Route: ~239 km<br>
+      Autoroute: ~185 km
+    </div>
+
+    <div class="section-title">Conseils d'autonomie</div>
+    <div class="info-box">
+      🌡️ <strong>Hiver</strong>: Préconditionner en charge, utiliser le mode ECO<br><br>
+      🛣️ <strong>Autoroute</strong>: Rouler à 110 km/h économise ~30% vs 130 km/h<br><br>
+      🔋 <strong>Recharge</strong>: S'arrêter entre 20% et 80% pour la charge rapide<br><br>
+      🍃 <strong>Mode BRAKE</strong>: Récupération maximale en descente et ville<br><br>
+      ❄️ <strong>Froid</strong>: Comptez −20 à −30% d'autonomie sous 5°C
+    </div>
+
+    <div class="section-title">Réseaux de recharge recommandés</div>
+    <div class="info-box">
+      ⚡ <strong>Ionity</strong> — 350 kW (limité à 100kW sur e-208)<br>
+      🟢 <strong>Lidl Charge</strong> — souvent gratuit, 50 kW<br>
+      🔵 <strong>Recharge</strong> (Peugeot) — réseau Stellantis<br>
+      🔴 <strong>Fastned</strong> — fiable, 200 kW max<br>
+      🟡 <strong>Chargemap</strong> — app gratuite pour trouver les bornes
+    </div>
+  </div>
+
+</main>
+
+<!-- BOTTOM NAV -->
+<div class="bottom-nav">
+  <div class="nav-item active" id="nav-plan" onclick="switchTab('plan')">
+    <div class="nav-icon">🗺️</div>
+    <span>Planifier</span>
+  </div>
+  <div class="nav-item" id="nav-info" onclick="switchTab('info')">
+    <div class="nav-icon">🔋</div>
+    <span>Mon e-208</span>
+  </div>
+</div>
+
+<script>
+// ── VEHICLE DATA ──
+const VEHICLE = {
+  batteryGross: 50,
+  batteryUsable: 46.3,
+  healthPct: 0.88,
+  wltpRange: 362,
+  maxDC: 100,
+  maxAC: 11,
+  get usableReal() { return this.batteryUsable * this.healthPct; }, // 40.7 kWh
+};
+
+// ── CONSUMPTION per 100km (kWh) ──
+const CTYPE = {
+  city:    { val: 13.0, label: 'Ville' },
+  mixed:   { val: 15.4, label: 'Mixte' },
+  highway: { val: 22.0, label: 'Autoroute' },
+};
+
+let currentCtype = 'city';
+let conditions = {};
+let currentSOC = 88;
+
+// ── CONDITION MULTIPLIERS ──
+const COND_MULT = {
+  hiver:  0.80,
+  clim:   0.90,
+  charge: 0.92,
+  eco:    1.12,
+};
+
+// ── COMPUTE EFFECTIVE RANGE ──
+function effectiveRange(soc) {
+  const kwhAvail = VEHICLE.usableReal * (soc / 100);
+  const conso = CTYPE[currentCtype].val;
+  let range = (kwhAvail / conso) * 100;
+  for (const [k,v] of Object.entries(conditions)) {
+    if (v) range *= COND_MULT[k];
+  }
+  return Math.round(range);
+}
+
+function effectiveConsumption() {
+  let conso = CTYPE[currentCtype].val;
+  let mult = 1;
+  for (const [k,v] of Object.entries(conditions)) {
+    if (v) mult *= COND_MULT[k];
+  }
+  return conso / mult; // inverse: more multiplier = less consumption per km
+}
+
+// ── UPDATE SOC ──
+function updateSOC(val) {
+  currentSOC = parseInt(val);
+  const pct = currentSOC + '%';
+  document.getElementById('socVal').textContent = pct;
+  document.getElementById('socSlider').style.setProperty('--pct', pct);
+
+  const kwhReal = (VEHICLE.usableReal * currentSOC / 100).toFixed(1);
+  const range = effectiveRange(currentSOC);
+
+  document.getElementById('kwh-available').textContent = kwhReal;
+  document.getElementById('range-est').textContent = '~' + range;
+
+  // Fill bar
+  const fill = document.getElementById('battFill');
+  fill.style.width = pct;
+  fill.className = 'battery-fill';
+  if (currentSOC <= 15) fill.classList.add('danger');
+  else if (currentSOC <= 25) fill.classList.add('warn');
+
+  // Header
+  const dot = document.getElementById('battDot');
+  dot.className = 'batt-dot';
+  if (currentSOC <= 15) dot.classList.add('danger');
+  else if (currentSOC <= 25) dot.classList.add('warn');
+  document.getElementById('headerBattText').textContent = `${currentSOC}% · ~${range} km`;
+}
+
+// ── SELECT CTYPE ──
+function selectCtype(type) {
+  currentCtype = type;
+  document.querySelectorAll('.conso-item').forEach(el => el.classList.remove('active'));
+  document.getElementById('ctype-' + type).classList.add('active');
+  updateSOC(currentSOC);
+}
+
+// ── TOGGLE CONDITION ──
+function toggleCond(cond) {
+  conditions[cond] = !conditions[cond];
+  const el = document.getElementById('cond-' + cond);
+  el.classList.toggle('active', conditions[cond]);
+  updateSOC(currentSOC);
+}
+
+// ── AUTOCOMPLETE ──
+const acTimers = {};
+const acSelected = { origin: null, dest: null };
+
+async function onAutocomplete(input, id) {
+  const q = input.value.trim();
+  const drop = document.getElementById('drop-' + id);
+
+  if (q.length < 2) { drop.innerHTML=''; drop.classList.remove('open'); return; }
+
+  // Debounce 350ms
+  clearTimeout(acTimers[id]);
+  acTimers[id] = setTimeout(async () => {
+    drop.innerHTML = '<div class="ac-loading">Recherche...</div>';
+    drop.classList.add('open');
+    try {
+      const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&format=json&limit=5&countrycodes=fr,be,ch,lu&featuretype=city&addressdetails=1`;
+      const res = await fetch(url, { headers: { 'Accept-Language': 'fr' } });
+      const data = await res.json();
+
+      if (!data.length) {
+        drop.innerHTML = '<div class="ac-loading">Aucun résultat</div>';
+        return;
+      }
+
+      drop.innerHTML = data.map((item, i) => {
+        const addr = item.address || {};
+        const city = addr.city || addr.town || addr.village || addr.municipality || item.display_name.split(',')[0];
+        const region = addr.state || addr.county || '';
+        const country = addr.country_code === 'fr' ? '🇫🇷' : addr.country_code === 'be' ? '🇧🇪' : addr.country_code === 'ch' ? '🇨🇭' : '📍';
+        return `<div class="ac-item" onmousedown="selectAC(event,'${id}','${city.replace(/'/g,"\\'")}',${item.lat},${item.lon})">
+          <div class="ac-icon">${country}</div>
+          <div>
+            <div class="ac-main">${city}</div>
+            ${region ? `<div class="ac-sub">${region}</div>` : ''}
+          </div>
+        </div>`;
+      }).join('');
+
+      drop.classList.add('open');
+    } catch(e) {
+      drop.innerHTML = '<div class="ac-loading">Erreur réseau</div>';
+    }
+  }, 350);
+}
+
+function selectAC(event, id, name, lat, lon) {
+  event.preventDefault();
+  const input = document.getElementById(id === 'origin' ? 'originInput' : 'destInput');
+  input.value = name;
+  acSelected[id] = { name, lat: parseFloat(lat), lon: parseFloat(lon) };
+  hideDropdown(id);
+}
+
+function hideDropdown(id) {
+  setTimeout(() => {
+    const drop = document.getElementById('drop-' + id);
+    if (drop) { drop.classList.remove('open'); }
+  }, 150);
+}
+
+// ── SWITCH TAB ──
+function switchTab(tab) {
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  document.getElementById('nav-' + tab).classList.add('active');
+}
+
+// ── GEOCODE via Nominatim ──
+async function geocode(query) {
+  const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query)}&format=json&limit=1&countrycodes=fr,be,ch,lu`;
+  const res = await fetch(url, { headers: { 'Accept-Language': 'fr' } });
+  const data = await res.json();
+  if (!data.length) throw new Error(`Lieu introuvable : "${query}"`);
+  return { lat: parseFloat(data[0].lat), lon: parseFloat(data[0].lon), name: data[0].display_name.split(',')[0] };
+}
+
+// ── ROUTE via OSRM (with geometry for waypoint interpolation) ──
+async function getRoute(origin, dest) {
+  const url = `https://router.project-osrm.org/route/v1/driving/${origin.lon},${origin.lat};${dest.lon},${dest.lat}?overview=full&geometries=geojson`;
+  const res = await fetch(url);
+  const data = await res.json();
+  if (data.code !== 'Ok') throw new Error('Impossible de calculer l\'itinéraire');
+  const route = data.routes[0];
+  return {
+    distanceKm: Math.round(route.distance / 1000),
+    durationMin: Math.round(route.duration / 60),
+    geometry: route.geometry.coordinates, // [[lon,lat], ...]
+  };
+}
+
+// ── INTERPOLATE POINT along route at given km fraction ──
+function interpolatePoint(coords, fractionKm, totalKm) {
+  const targetFrac = fractionKm / totalKm;
+  const idx = Math.min(Math.floor(targetFrac * (coords.length - 1)), coords.length - 2);
+  return { lon: coords[idx][0], lat: coords[idx][1] };
+}
+
+// ── HAVERSINE distance (km) ──
+function haversine(lat1, lon1, lat2, lon2) {
+  const R = 6371;
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLon = (lon2 - lon1) * Math.PI / 180;
+  const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)**2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
+
+// ── FETCH real fast chargers near a point (OpenChargeMap) ──
+async function fetchChargers(lat, lon, radiusKm = 30) {
+  const url = `https://api.openchargemap.io/v3/poi/?output=json&latitude=${lat}&longitude=${lon}&distance=${radiusKm}&distanceunit=KM&minpowerkw=22&connectiontypeid=33,25,32&maxresults=5&compact=true&verbose=false&key=93b912b4-91b0-4e58-bc13-5d0a5c5fbd3e`;
+  try {
+    const res = await fetch(url);
+    const data = await res.json();
+    return data.filter(s => s.AddressInfo);
+  } catch(e) {
+    return [];
+  }
+}
+
+// ── PLAN ROUTE ──
+async function planRoute() {
+  const originStr = document.getElementById('originInput').value.trim();
+  const destStr = document.getElementById('destInput').value.trim();
+  const alertBox = document.getElementById('alertBox');
+  const loading = document.getElementById('loadingBox');
+  const result = document.getElementById('resultCard');
+
+  alertBox.classList.remove('show');
+  result.classList.remove('show');
+
+  if (!originStr || !destStr) {
+    showAlert('Veuillez saisir un départ et une destination.');
+    return;
+  }
+
+  loading.classList.add('show');
+  document.getElementById('planBtn').disabled = true;
+
+  try {
+    const originData = acSelected.origin && document.getElementById('originInput').value.trim() === acSelected.origin.name
+      ? acSelected.origin : null;
+    const destData = acSelected.dest && document.getElementById('destInput').value.trim() === acSelected.dest.name
+      ? acSelected.dest : null;
+
+    const [origin, dest] = await Promise.all([
+      originData ? Promise.resolve(originData) : geocode(originStr),
+      destData   ? Promise.resolve(destData)   : geocode(destStr),
+    ]);
+
+    const route = await getRoute(origin, dest);
+
+    // ── ENERGY CALC ──
+    let condMult = 1;
+    for (const [k,v] of Object.entries(conditions)) { if (v) condMult *= COND_MULT[k]; }
+    const effConso = CTYPE[currentCtype].val / condMult; // kWh/100km
+    const kwhAvail = VEHICLE.usableReal * (currentSOC / 100);
+    const kwhNeeded = (effConso / 100) * route.distanceKm;
+    const RESERVE = 0.10; // keep 10% buffer
+    const kwhSafe = kwhAvail - VEHICLE.usableReal * RESERVE;
+    const maxRangeKm = (kwhSafe / effConso) * 100;
+
+    let stops = [];
+    let numStops = 0;
+    let totalChargeMin = 0;
+    let realChargerStops = []; // for Apple Maps waypoints
+
+    stops.push({ type:'start', name: origin.name, batt: currentSOC, info: 'Départ', lat: origin.lat, lon: origin.lon });
+
+    if (kwhNeeded <= kwhSafe) {
+      // ── DIRECT: no stop needed ──
+      const battEnd = Math.max(10, Math.round(((kwhAvail - kwhNeeded) / VEHICLE.usableReal) * 100));
+      stops.push({ type:'end', name: dest.name, batt: battEnd, info: route.distanceKm + ' km parcourus', lat: dest.lat, lon: dest.lon });
+    } else {
+      // ── NEEDS CHARGE STOPS: find real chargers ──
+      let remainingDist = route.distanceKm;
+      let currentKwh = kwhAvail;
+      let coveredKm = 0;
+
+      while (remainingDist > 0) {
+        const canGoKm = Math.max(0, ((currentKwh - VEHICLE.usableReal * RESERVE) / effConso) * 100);
+        if (canGoKm >= remainingDist) break;
+
+        // Target: stop at ~85% of max range for safety
+        const stopAtKm = coveredKm + canGoKm * 0.85;
+        const pt = interpolatePoint(route.geometry, stopAtKm, route.distanceKm);
+
+        // Fetch real charger near this point
+        document.getElementById('loadingBox').querySelector('div + *') && null;
+        const chargers = await fetchChargers(pt.lat, pt.lon, 25);
+
+        numStops++;
+        const battAtStop = Math.max(10, Math.round(((currentKwh - (effConso/100)*canGoKm*0.85) / VEHICLE.usableReal) * 100));
+        const chargeMin = 22; // ~22 min 10→80% at 100kW DC
+        totalChargeMin += chargeMin;
+        const chargeToKwh = VEHICLE.usableReal * 0.80;
+
+        if (chargers.length > 0) {
+          const best = chargers[0];
+          const addr = best.AddressInfo;
+          const stationName = addr.Title || 'Borne rapide';
+          const stationAddr = [addr.AddressLine1, addr.Town].filter(Boolean).join(', ');
+          const maxPow = best.Connections?.[0]?.PowerKW || '?';
+          const distFromPt = haversine(pt.lat, pt.lon, addr.Latitude, addr.Longitude).toFixed(1);
+
+          realChargerStops.push({ lat: addr.Latitude, lon: addr.Longitude, name: stationName });
+
+          stops.push({
+            type: 'charge',
+            name: stationName,
+            address: stationAddr,
+            batt: battAtStop,
+            battAfter: 80,
+            info: `${Math.round(stopAtKm)} km du départ · ${maxPow} kW · ~${chargeMin} min (→80%)`,
+            powerKw: maxPow,
+            distFromRoute: distFromPt,
+            lat: addr.Latitude,
+            lon: addr.Longitude,
+            isReal: true,
+          });
+        } else {
+          // Fallback: estimated stop position
+          stops.push({
+            type: 'charge',
+            name: `Borne rapide (zone estimée)`,
+            batt: battAtStop,
+            battAfter: 80,
+            info: `${Math.round(stopAtKm)} km du départ · ~${chargeMin} min (→80%) · Vérifier Chargemap`,
+            lat: pt.lat,
+            lon: pt.lon,
+            isReal: false,
+          });
+          realChargerStops.push({ lat: pt.lat, lon: pt.lon, name: 'Recharge' });
+        }
+
+        currentKwh = chargeToKwh;
+        coveredKm = stopAtKm;
+        remainingDist = route.distanceKm - stopAtKm;
+      }
+
+      const kwhUsedFinal = (effConso / 100) * remainingDist;
+      const battEnd = Math.max(10, Math.round(((currentKwh - kwhUsedFinal) / VEHICLE.usableReal) * 100));
+      stops.push({ type:'end', name: dest.name, batt: battEnd, info: route.distanceKm + ' km parcourus', lat: dest.lat, lon: dest.lon });
+    }
+
+    const battEnd = stops[stops.length - 1].batt;
+    const totalMin = route.durationMin + totalChargeMin;
+    const feasible = kwhNeeded <= kwhAvail * 0.98;
+
+    // ── BUILD NAV URLS ──
+    const waypointCount = realChargerStops.length;
+
+    // — Apple Maps (waypoints via +to: chaining) —
+    let appleMapsUrl;
+    if (waypointCount > 0) {
+      const allWaypoints = [
+        ...realChargerStops.map(s => `${s.lat},${s.lon}`),
+        `${dest.lat},${dest.lon}`
+      ];
+      const waypointStr = allWaypoints.join('+to:');
+      appleMapsUrl = `https://maps.apple.com/?saddr=${origin.lat},${origin.lon}&daddr=${waypointStr}&dirflg=d`;
+    } else {
+      appleMapsUrl = `https://maps.apple.com/?saddr=${origin.lat},${origin.lon}&daddr=${dest.lat},${dest.lon}&dirflg=d`;
+    }
+
+    // — Google Maps (waypoints via /dir/ with pipe-separated stops) —
+    let googleMapsUrl;
+    if (waypointCount > 0) {
+      const waypts = realChargerStops.map(s => `${s.lat},${s.lon}`).join('|');
+      googleMapsUrl = `https://www.google.com/maps/dir/?api=1&origin=${origin.lat},${origin.lon}&destination=${dest.lat},${dest.lon}&waypoints=${encodeURIComponent(waypts)}&travelmode=driving`;
+    } else {
+      googleMapsUrl = `https://www.google.com/maps/dir/?api=1&origin=${origin.lat},${origin.lon}&destination=${dest.lat},${dest.lon}&travelmode=driving`;
+    }
+
+    // — Waze (supporte uniquement départ → destination, pas de waypoints via URL) —
+    // On construit une URL par borne pour que l'utilisateur comprenne
+    const wazeUrl = `https://waze.com/ul?ll=${dest.lat},${dest.lon}&navigate=yes&from=${origin.lat},${origin.lon}`;
+    // Waze waypoints URLs pour chaque borne
+    const wazeStopUrls = realChargerStops.map(s =>
+      `https://waze.com/ul?ll=${s.lat},${s.lon}&navigate=yes`
+    );
+
+    // ── RENDER ──
+    document.getElementById('resultTitle').textContent = `${origin.name} → ${dest.name}`;
+    document.getElementById('r-dist').textContent = route.distanceKm + ' km';
+    document.getElementById('r-time').textContent = formatTime(totalMin);
+    document.getElementById('r-stops').textContent = numStops === 0 ? 'Aucun' : numStops;
+
+    const battEl = document.getElementById('r-batt-end');
+    battEl.textContent = battEnd + '%';
+    battEl.className = 'metric-val ' + (battEnd > 25 ? 'green' : battEnd > 15 ? 'yellow' : 'red');
+
+    const badge = document.getElementById('feasBadge');
+    if (!feasible) {
+      badge.textContent = 'IMPOSSIBLE'; badge.className = 'feasibility-badge danger';
+    } else if (numStops > 0) {
+      badge.textContent = 'AVEC ARRÊTS'; badge.className = 'feasibility-badge warn';
+    } else {
+      badge.textContent = 'FAISABLE'; badge.className = 'feasibility-badge ok';
+    }
+
+    // ── STOPS HTML ──
+    const stopsEl = document.getElementById('stopsContainer');
+    stopsEl.innerHTML = '';
+
+    stops.forEach(stop => {
+      const battColor = stop.batt > 25 ? 'color:var(--accent)' : stop.batt > 15 ? 'color:var(--warn)' : 'color:var(--danger)';
+      const icon = stop.type === 'start' ? '🚀' : stop.type === 'charge' ? '⚡' : '🏁';
+      const battLine = stop.type === 'charge' ? `${stop.batt}% → ${stop.battAfter}%` : stop.batt + '%';
+      const realBadge = stop.isReal === true ? `<span style="font-size:10px;color:var(--accent);font-family:'DM Mono',monospace;margin-left:6px;">✓ borne réelle</span>` :
+                        stop.isReal === false ? `<span style="font-size:10px;color:var(--warn);font-family:'DM Mono',monospace;margin-left:6px;">⚠ zone estimée</span>` : '';
+      const addrLine = stop.address ? `<div class="stop-info" style="margin-top:2px">${stop.address}</div>` : '';
+
+      stopsEl.innerHTML += `
+        <div class="stop-item">
+          <div class="stop-icon ${stop.type}">${icon}</div>
+          <div class="stop-details">
+            <div class="stop-name">${stop.name}${realBadge}</div>
+            <div class="stop-info">${stop.info}</div>
+            ${addrLine}
+          </div>
+          <div class="stop-batt" style="${battColor}">${battLine}</div>
+        </div>`;
+    });
+
+    // ── NAV BUTTONS ──
+    const stopsLabel = waypointCount > 0
+      ? ` · ${waypointCount} arrêt${waypointCount > 1 ? 's' : ''} inclus`
+      : '';
+
+    stopsEl.innerHTML += `
+      <div style="margin-top:16px">
+        <div style="font-size:11px;letter-spacing:2px;color:var(--muted);font-family:'DM Mono',monospace;text-transform:uppercase;margin-bottom:10px;">
+          Ouvrir dans…
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+
+          <a class="maps-btn maps-btn-apple" href="${appleMapsUrl}" target="_blank">
+            <span style="font-size:20px">🍎</span>
+            <div style="text-align:left;flex:1">
+              <div style="font-size:14px;font-weight:700">Plans Apple</div>
+              <div style="font-size:11px;color:var(--muted);font-family:'DM Mono',monospace">Étapes incluses${stopsLabel}</div>
+            </div>
+            <span style="font-size:12px;color:var(--muted)">›</span>
+          </a>
+
+          <a class="maps-btn maps-btn-google" href="${googleMapsUrl}" target="_blank">
+            <span style="font-size:20px">🗺️</span>
+            <div style="text-align:left;flex:1">
+              <div style="font-size:14px;font-weight:700">Google Maps</div>
+              <div style="font-size:11px;color:var(--muted);font-family:'DM Mono',monospace">Étapes incluses${stopsLabel}</div>
+            </div>
+            <span style="font-size:12px;color:var(--muted)">›</span>
+          </a>
+
+          <a class="maps-btn maps-btn-waze" href="${wazeUrl}" target="_blank">
+            <span style="font-size:20px">🚗</span>
+            <div style="text-align:left;flex:1">
+              <div style="font-size:14px;font-weight:700">Waze</div>
+              <div style="font-size:11px;color:var(--muted);font-family:'DM Mono',monospace">Destination directe${waypointCount > 0 ? ' · voir bornes ci-dessus' : ''}</div>
+            </div>
+            <span style="font-size:12px;color:var(--muted)">›</span>
+          </a>
+
+          ${waypointCount > 0 ? `
+          <div style="background:rgba(255,209,102,0.07);border:1px solid rgba(255,209,102,0.2);border-radius:10px;padding:12px 14px;font-size:11px;color:var(--muted);font-family:'DM Mono',monospace;line-height:1.7;">
+            ⚠️ <strong style="color:var(--warn)">Waze</strong> ne supporte pas les étapes multiples via lien.<br>
+            Naviguez vers chaque borne manuellement, ou utilisez Plans / Google Maps pour un itinéraire complet.<br>
+            💡 Vérifiez la disponibilité des bornes sur <strong style="color:var(--text)">Chargemap</strong> avant de partir.
+          </div>` : ''}
+
+        </div>
+      </div>`;
+
+    result.classList.add('show');
+
+  } catch(e) {
+    showAlert(e.message || 'Une erreur est survenue.');
+  } finally {
+    loading.classList.remove('show');
+    document.getElementById('planBtn').disabled = false;
+  }
+}
+
+function showAlert(msg) {
+  const el = document.getElementById('alertBox');
+  el.textContent = '⚠️ ' + msg;
+  el.classList.add('show');
+}
+
+function formatTime(totalMin) {
+  const h = Math.floor(totalMin / 60);
+  const m = totalMin % 60;
+  return h > 0 ? `${h}h${m.toString().padStart(2,'0')}` : `${m} min`;
+}
+
+// ── INIT ──
+updateSOC(88);
+</script>
+</body>
+</html>
